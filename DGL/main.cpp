@@ -20,15 +20,15 @@ const char* fragmentPath = "shaders/basic.frag";
 
 void mouse_callback(GLFWwindow* window, double xpos, double ypos);
 void handleMovement(GLFWwindow* window, glm::vec3& cubePos, float& rotateDirection);
-void handleCollisions(std::vector<PhysicObject*>& collisionList);
+void handleCollisions(const std::vector<std::unique_ptr<PhysicObject>>& collisionList);
 
 glm::mat4 handleModelTransforms(const PhysicObject& object,float rotateDirection);
 glm::mat4 handleViewTransforms(const glm::vec3& camPos);
 
 void printMatrisOnConsole(glm::mat4& model, int& second, int interval);
 
-void applyGravity(const std::vector<PhysicObject*>& objectList);
-void integratePositions(const std::vector<PhysicObject*>& objectList);
+void applyGravity(const std::vector<std::unique_ptr<PhysicObject>>& objectList);
+void integratePositions(const std::vector<std::unique_ptr<PhysicObject>>& objectList);
 
 std::unique_ptr<CameraController> mouseCt;
 
@@ -39,12 +39,18 @@ const glm::vec3 gravity(0,-9.81f,0);
 
 int main() {
 
-    glfwInit();
+    if (!glfwInit()) {
+        std::cout << "GLFW baslatilamadi\n";
+        return -1;
+    }
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-    GLFWwindow* window = glfwCreateWindow(800, 600, "DGL", NULL, NULL);
+    int width = 1200;
+    int height = 800;
+
+    GLFWwindow* window = glfwCreateWindow(width, height, "DGL", NULL, NULL);
     if (window == NULL) {
         std::cout << "Pencere olusturulamadi\n";
         glfwTerminate();
@@ -55,134 +61,151 @@ int main() {
     // GLAD ile OpenGL fonksiyonlarini yukle
     if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
         std::cout << "GLAD baslatilamadi\n";
+        glfwTerminate();
         return -1;
     }
 
-    glEnable(GL_DEPTH_TEST);
-    glViewport(0, 0, 800, 600);
-
-    float r{ 0.1f };
-    float g{ 0.6f };
-    float b{ 0.3f };
-
-    std::vector<float> cubeVertices = {
-
-        -0.5f,-0.5f,-0.5f, 1.0f,0.0f,0.0f,  0.5f,-0.5f,-0.5f, 1.0f,0.0f,0.0f,  0.5f, 0.5f,-0.5f, 1.0f,0.0f,0.0f,
-         0.5f, 0.5f,-0.5f, 1.0f,0.0f,0.0f, -0.5f, 0.5f,-0.5f, 1.0f,0.0f,0.0f, -0.5f,-0.5f,-0.5f, 1.0f,0.0f,0.0f,
-
-        -0.5f,-0.5f, 0.5f, 0.0f,1.0f,0.0f,  0.5f,-0.5f, 0.5f, 0.0f,1.0f,0.0f,  0.5f, 0.5f, 0.5f, 0.0f,1.0f,0.0f,
-         0.5f, 0.5f, 0.5f, 0.0f,1.0f,0.0f, -0.5f, 0.5f, 0.5f, 0.0f,1.0f,0.0f, -0.5f,-0.5f, 0.5f, 0.0f,1.0f,0.0f,
-
-        -0.5f, 0.5f, 0.5f, 0.0f,0.0f,1.0f, -0.5f, 0.5f,-0.5f, 0.0f,0.0f,1.0f, -0.5f,-0.5f,-0.5f, 0.0f,0.0f,1.0f,
-        -0.5f,-0.5f,-0.5f, 0.0f,0.0f,1.0f, -0.5f,-0.5f, 0.5f, 0.0f,0.0f,1.0f, -0.5f, 0.5f, 0.5f, 0.0f,0.0f,1.0f,
-
-         0.5f, 0.5f, 0.5f, 1.0f,1.0f,0.0f,  0.5f, 0.5f,-0.5f, 1.0f,1.0f,0.0f,  0.5f,-0.5f,-0.5f, 1.0f,1.0f,0.0f,
-         0.5f,-0.5f,-0.5f, 1.0f,1.0f,0.0f,  0.5f,-0.5f, 0.5f, 1.0f,1.0f,0.0f,  0.5f, 0.5f, 0.5f, 1.0f,1.0f,0.0f,
-
-        -0.5f,-0.5f,-0.5f, 1.0f,0.0f,1.0f,  0.5f,-0.5f,-0.5f, 1.0f,0.0f,1.0f,  0.5f,-0.5f, 0.5f, 1.0f,0.0f,1.0f,
-         0.5f,-0.5f, 0.5f, 1.0f,0.0f,1.0f, -0.5f,-0.5f, 0.5f, 1.0f,0.0f,1.0f, -0.5f,-0.5f,-0.5f, 1.0f,0.0f,1.0f,
-
-        -0.5f, 0.5f,-0.5f, 0.0f,1.0f,1.0f,  0.5f, 0.5f,-0.5f, 0.0f,1.0f,1.0f,  0.5f, 0.5f, 0.5f, 0.0f,1.0f,1.0f,
-         0.5f, 0.5f, 0.5f, 0.0f,1.0f,1.0f, -0.5f, 0.5f, 0.5f, 0.0f,1.0f,1.0f, -0.5f, 0.5f,-0.5f, 0.0f,1.0f,1.0f
-    };
-
-    Mesh cube(cubeVertices);
-
-    std::vector<glm::vec3> cubePositions = {
-    glm::vec3(0.0f, 4.5f,  0.0f),
-    glm::vec3(0.0f, 2.5f,  0.0f),
-    glm::vec3(0.0f, 0.5f,  0.0f),
-    glm::vec3(0.0f, 0.0f,  0.0f),
-    glm::vec3(1.5f, 0.0f,  0.0f),
-    glm::vec3(-0.5f, 0.0f,  0.0f),
-    glm::vec3(0.0f,-0.5f,  0.0f)
-    };
-
-    std::vector<PhysicObject*> cubeList (cubePositions.size());
-
-    for (int i = 0; i < cubeList.size(); i++)
+    // GL kaynaklari (Mesh, Shader...) bu blogun icinde yasiyor; blok bitince
+    // yikicilari calisir, yani glfwTerminate()'ten ONCE silinirler.
     {
-        cubeList[i] = new PhysicObject(cubeVertices,cubePositions[i],glm::vec3 (0,1,0), glm::vec3(1, 1, 1), 0.0f, false);
-    }
+        glEnable(GL_DEPTH_TEST);
+        glViewport(0, 0, width, height);
 
-    std::unique_ptr<Shader> shader = std::make_unique<Shader>(vertexPath, fragmentPath);
+        float r{ 0.1f };
+        float g{ 0.6f };
+        float b{ 0.3f };
 
-    Renderer renderer;
+        std::vector<float> cubeVertices = {
 
-    int second = 0;
-    int interval = 165;
+            -0.5f,-0.5f,-0.5f, 1.0f,0.0f,0.0f,  0.5f,-0.5f,-0.5f, 1.0f,0.0f,0.0f,  0.5f, 0.5f,-0.5f, 1.0f,0.0f,0.0f,
+             0.5f, 0.5f,-0.5f, 1.0f,0.0f,0.0f, -0.5f, 0.5f,-0.5f, 1.0f,0.0f,0.0f, -0.5f,-0.5f,-0.5f, 1.0f,0.0f,0.0f,
 
-    float fov = glm::radians(45.0f);
-    float aspectRatio = 800.0f / 600.0f;
-    float near = 0.1f;
-    float far = 100.0f;
+            -0.5f,-0.5f, 0.5f, 0.0f,1.0f,0.0f,  0.5f,-0.5f, 0.5f, 0.0f,1.0f,0.0f,  0.5f, 0.5f, 0.5f, 0.0f,1.0f,0.0f,
+             0.5f, 0.5f, 0.5f, 0.0f,1.0f,0.0f, -0.5f, 0.5f, 0.5f, 0.0f,1.0f,0.0f, -0.5f,-0.5f, 0.5f, 0.0f,1.0f,0.0f,
 
-    glm::vec3 camPos(0, 0, 5);
-    float rotateDirection (1.0f);
-    glm::mat4 projection = glm::perspective(fov, aspectRatio, near, far);
+            -0.5f, 0.5f, 0.5f, 0.0f,0.0f,1.0f, -0.5f, 0.5f,-0.5f, 0.0f,0.0f,1.0f, -0.5f,-0.5f,-0.5f, 0.0f,0.0f,1.0f,
+            -0.5f,-0.5f,-0.5f, 0.0f,0.0f,1.0f, -0.5f,-0.5f, 0.5f, 0.0f,0.0f,1.0f, -0.5f, 0.5f, 0.5f, 0.0f,0.0f,1.0f,
 
-    MouseSettings mouseSettings (0.1f,90.0f,-90.0f);
+             0.5f, 0.5f, 0.5f, 1.0f,1.0f,0.0f,  0.5f, 0.5f,-0.5f, 1.0f,1.0f,0.0f,  0.5f,-0.5f,-0.5f, 1.0f,1.0f,0.0f,
+             0.5f,-0.5f,-0.5f, 1.0f,1.0f,0.0f,  0.5f,-0.5f, 0.5f, 1.0f,1.0f,0.0f,  0.5f, 0.5f, 0.5f, 1.0f,1.0f,0.0f,
 
-    
-    CameraController* mouseCtr = new CameraController(window, mouse_callback, &mouseSettings);
-    mouseCt = std::unique_ptr<CameraController>(mouseCtr);
+            -0.5f,-0.5f,-0.5f, 1.0f,0.0f,1.0f,  0.5f,-0.5f,-0.5f, 1.0f,0.0f,1.0f,  0.5f,-0.5f, 0.5f, 1.0f,0.0f,1.0f,
+             0.5f,-0.5f, 0.5f, 1.0f,0.0f,1.0f, -0.5f,-0.5f, 0.5f, 1.0f,0.0f,1.0f, -0.5f,-0.5f,-0.5f, 1.0f,0.0f,1.0f,
 
-    std::unique_ptr<PhysicObject> ground = std::make_unique<PhysicObject>(
-        cubeVertices,              
-        glm::vec3(0.0f, -3.0f, 0.0f),  
-        glm::vec3(0.0f, 0.0f, 0.0f),   
-        glm::vec3(20.0f, 1.0f, 20.0f), 
-        0.0f,                 
-        true                  
-    );
+            -0.5f, 0.5f,-0.5f, 0.0f,1.0f,1.0f,  0.5f, 0.5f,-0.5f, 0.0f,1.0f,1.0f,  0.5f, 0.5f, 0.5f, 0.0f,1.0f,1.0f,
+             0.5f, 0.5f, 0.5f, 0.0f,1.0f,1.0f, -0.5f, 0.5f, 0.5f, 0.0f,1.0f,1.0f, -0.5f, 0.5f,-0.5f, 0.0f,1.0f,1.0f
+        };
 
-    cubeList.push_back(ground.get());
+        Mesh cube(cubeVertices);
 
-    while (!glfwWindowShouldClose(window)) {
+        std::vector<glm::vec3> cubePositions = {
+        glm::vec3(0.0f, 4.5f,  0.0f),
+        glm::vec3(0.0f, 2.5f,  0.0f),
+        glm::vec3(0.0f, 0.5f,  0.0f),
+        glm::vec3(0.0f, 0.0f,  0.0f),
+        glm::vec3(1.5f, 0.0f,  0.0f),
+        glm::vec3(-0.5f, 0.0f,  0.0f),
+        glm::vec3(0.0f,-0.5f,  0.0f)
+        };
 
-        float currentFrame = glfwGetTime();
-        deltaTime = currentFrame - lastFrame;
-        lastFrame = currentFrame;
-        deltaTime = std::min(deltaTime, 1.0f / 30.0f);
-
-        renderer.begin(r, g, b);
-
-        handleMovement(window,camPos,rotateDirection);
-
-        applyGravity(cubeList);
-        integratePositions(cubeList);
-
-        handleCollisions(cubeList);
-
-        shader->use();
-        shader->setMat4("uProjection", projection);
-
-        glm::mat4 view = handleViewTransforms(camPos);
-        shader->setMat4("uView", view);
+        std::vector<std::unique_ptr<PhysicObject>> cubeList (cubePositions.size());
 
         for (int i = 0; i < cubeList.size(); i++)
         {
-            glm::mat4 model = handleModelTransforms(*cubeList[i],rotateDirection);
-
-            //printMatrisOnConsole(model, second, interval);
-
-            shader->setMat4("uModel", model);
-
-            renderer.submit(&cube, shader.get(),model);
+            cubeList[i] = std::make_unique<PhysicObject>(cubeVertices,cubePositions[i],glm::vec3 (0,1,0), glm::vec3(1, 1, 1), 0.0f, false);
         }
 
-        renderer.end();
+        std::unique_ptr<Shader> shader = std::make_unique<Shader>(vertexPath, fragmentPath);
 
-        glfwSwapBuffers(window);
-        glfwPollEvents();
+        Renderer renderer;
+
+        int second = 0;
+        int interval = 165;
+
+        float fov = glm::radians(45.0f);
+        float aspectRatio = width / static_cast<float>(height);
+        float near = 0.1f;
+        float far = 100.0f;
+
+        glm::vec3 camPos(0, 0, 5);
+        float rotateDirection (1.0f);
+        glm::mat4 projection = glm::perspective(fov, aspectRatio, near, far);
+
+        MouseSettings mouseSettings (0.1f,90.0f,-90.0f);
+
+    
+        CameraController* mouseCtr = new CameraController(window, mouse_callback, &mouseSettings);
+        mouseCt = std::unique_ptr<CameraController>(mouseCtr);
+
+        /*std::unique_ptr<PhysicObject> ground = std::make_unique<PhysicObject>(
+            cubeVertices,              
+            glm::vec3(0.0f, -3.0f, 0.0f),  
+            glm::vec3(0.0f, 0.0f, 0.0f),   
+            glm::vec3(20.0f, 1.0f, 20.0f), 
+            0.0f,                 
+            true                  
+        );*/
+
+        cubeList.push_back
+        (
+            // implementation of ground
+            std::make_unique<PhysicObject>(
+                cubeVertices,
+                glm::vec3(0.0f, -3.0f, 0.0f),
+                glm::vec3(0.0f, 0.0f, 0.0f),
+                glm::vec3(20.0f, 1.0f, 20.0f),
+                0.0f,
+                true
+            )
+        );
+
+        while (!glfwWindowShouldClose(window)) {
+
+            float currentFrame = glfwGetTime();
+            deltaTime = currentFrame - lastFrame;
+            lastFrame = currentFrame;
+            deltaTime = std::min(deltaTime, 1.0f / 30.0f);
+
+            renderer.begin(r, g, b);
+
+            handleMovement(window,camPos,rotateDirection);
+
+            applyGravity(cubeList);
+            integratePositions(cubeList);
+
+            handleCollisions(cubeList);
+
+            shader->use();
+            shader->setMat4("uProjection", projection);
+
+            glm::mat4 view = handleViewTransforms(camPos);
+            shader->setMat4("uView", view);
+
+            for (int i = 0; i < cubeList.size(); i++)
+            {
+                glm::mat4 model = handleModelTransforms(*cubeList[i],rotateDirection);
+
+                //printMatrisOnConsole(model, second, interval);
+
+                shader->setMat4("uModel", model);
+
+                renderer.submit(&cube, shader.get(),model);
+            }
+
+            renderer.end();
+
+            glfwSwapBuffers(window);
+            glfwPollEvents();
+        }
+
     }
 
     glfwTerminate();
     return 0;
 }
-void fixCollisions(std::vector<PhysicObject*>& objectList)
+void fixCollisions(const std::vector<std::unique_ptr<PhysicObject>>& objectList)
 {
-    std::vector<PhysicObject*>& c = objectList;
+    const std::vector<std::unique_ptr<PhysicObject>>& c = objectList;
 
     for (int i = 0; i < c.size(); i++)
     {
@@ -217,8 +240,6 @@ void fixCollisions(std::vector<PhysicObject*>& objectList)
             else
                 push.z = overlapZ * a.getDirectionTo(b, AABBCompareAxis::Z);
 
-            glm::vec3 half = push * 0.5f;
-
             if (a.isStatic)
             {
                 b.position -= push;           
@@ -238,7 +259,7 @@ void fixCollisions(std::vector<PhysicObject*>& objectList)
         }
     }
 }
-void integratePositions(const std::vector<PhysicObject*>& objectList)
+void integratePositions(const std::vector<std::unique_ptr<PhysicObject>>& objectList)
 {
     for (int i = 0; i < objectList.size();i++)
     {
@@ -247,7 +268,7 @@ void integratePositions(const std::vector<PhysicObject*>& objectList)
         obj.integratePosition(deltaTime);
     }
 }
-void applyGravity(const std::vector<PhysicObject*>& objectList)
+void applyGravity(const std::vector<std::unique_ptr<PhysicObject>>& objectList)
 {
     for (int i = 0; i < objectList.size();i++)
     {
@@ -261,7 +282,7 @@ void applyGravity(const std::vector<PhysicObject*>& objectList)
         obj.addVelo(gravity * deltaTime);
     }
 }
-void handleCollisions(std::vector<PhysicObject*>& objectList)
+void handleCollisions(const std::vector<std::unique_ptr<PhysicObject>>& objectList)
 {
     for (int k = 0; k < 6; k++)
     {
@@ -321,7 +342,7 @@ void handleMovement(GLFWwindow* window, glm::vec3& camPos,float& rotateDirection
     {
         camPos += front * speed * deltaTime;
     }
-    else if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
+    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
     {
         camPos -= front * speed * deltaTime;
     }
@@ -329,7 +350,7 @@ void handleMovement(GLFWwindow* window, glm::vec3& camPos,float& rotateDirection
     {
         camPos += right * speed * deltaTime;
     }
-    else if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
+    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
     {
         camPos -= right * speed * deltaTime;
     }

@@ -1,16 +1,19 @@
+#pragma once
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <tuple>
+#include <vector>
+#include <cfloat>
+#include <algorithm>
 
-enum AABBCompareAxis
+enum class AABBCompareAxis
 {
 	X,
 	Y,
 	Z
 };
 
-#pragma once
 class PhysicObject
 {
 public:
