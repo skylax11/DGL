@@ -83,24 +83,31 @@ int main() {
         glGenVertexArrays(1,&skyVAO);
 
         std::vector<float> cubeVertices = {
+            // pozisyon           normal
 
-            -0.5f,-0.5f,-0.5f, 1.0f,0.0f,0.0f, 0.0f,0.0f,-1.0f,  0.5f,-0.5f,-0.5f, 1.0f,0.0f,0.0f, 0.0f,0.0f,-1.0f,  0.5f, 0.5f,-0.5f, 1.0f,0.0f,0.0f, 0.0f,0.0f,-1.0f,
-             0.5f, 0.5f,-0.5f, 1.0f,0.0f,0.0f, 0.0f,0.0f,-1.0f, -0.5f, 0.5f,-0.5f, 1.0f,0.0f,0.0f, 0.0f,0.0f,-1.0f, -0.5f,-0.5f,-0.5f, 1.0f,0.0f,0.0f, 0.0f,0.0f,-1.0f,
+            // arka (-z)
+            -0.5f,-0.5f,-0.5f,  0.0f, 0.0f,-1.0f,   0.5f,-0.5f,-0.5f,  0.0f, 0.0f,-1.0f,   0.5f, 0.5f,-0.5f,  0.0f, 0.0f,-1.0f,
+             0.5f, 0.5f,-0.5f,  0.0f, 0.0f,-1.0f,  -0.5f, 0.5f,-0.5f,  0.0f, 0.0f,-1.0f,  -0.5f,-0.5f,-0.5f,  0.0f, 0.0f,-1.0f,
 
-            -0.5f,-0.5f, 0.5f, 0.0f,1.0f,0.0f, 0.0f,0.0f, 1.0f,  0.5f,-0.5f, 0.5f, 0.0f,1.0f,0.0f, 0.0f,0.0f, 1.0f,  0.5f, 0.5f, 0.5f, 0.0f,1.0f,0.0f, 0.0f,0.0f, 1.0f,
-             0.5f, 0.5f, 0.5f, 0.0f,1.0f,0.0f, 0.0f,0.0f, 1.0f, -0.5f, 0.5f, 0.5f, 0.0f,1.0f,0.0f, 0.0f,0.0f, 1.0f, -0.5f,-0.5f, 0.5f, 0.0f,1.0f,0.0f, 0.0f,0.0f, 1.0f,
+             // on (+z)
+             -0.5f,-0.5f, 0.5f,  0.0f, 0.0f, 1.0f,   0.5f,-0.5f, 0.5f,  0.0f, 0.0f, 1.0f,   0.5f, 0.5f, 0.5f,  0.0f, 0.0f, 1.0f,
+              0.5f, 0.5f, 0.5f,  0.0f, 0.0f, 1.0f,  -0.5f, 0.5f, 0.5f,  0.0f, 0.0f, 1.0f,  -0.5f,-0.5f, 0.5f,  0.0f, 0.0f, 1.0f,
 
-            -0.5f, 0.5f, 0.5f, 0.0f,0.0f,1.0f, -1.0f,0.0f,0.0f, -0.5f, 0.5f,-0.5f, 0.0f,0.0f,1.0f, -1.0f,0.0f,0.0f, -0.5f,-0.5f,-0.5f, 0.0f,0.0f,1.0f, -1.0f,0.0f,0.0f,
-            -0.5f,-0.5f,-0.5f, 0.0f,0.0f,1.0f, -1.0f,0.0f,0.0f, -0.5f,-0.5f, 0.5f, 0.0f,0.0f,1.0f, -1.0f,0.0f,0.0f, -0.5f, 0.5f, 0.5f, 0.0f,0.0f,1.0f, -1.0f,0.0f,0.0f,
+              // sol (-x)
+              -0.5f, 0.5f, 0.5f, -1.0f, 0.0f, 0.0f,  -0.5f, 0.5f,-0.5f, -1.0f, 0.0f, 0.0f,  -0.5f,-0.5f,-0.5f, -1.0f, 0.0f, 0.0f,
+              -0.5f,-0.5f,-0.5f, -1.0f, 0.0f, 0.0f,  -0.5f,-0.5f, 0.5f, -1.0f, 0.0f, 0.0f,  -0.5f, 0.5f, 0.5f, -1.0f, 0.0f, 0.0f,
 
-             0.5f, 0.5f, 0.5f, 1.0f,1.0f,0.0f,  1.0f,0.0f,0.0f,  0.5f, 0.5f,-0.5f, 1.0f,1.0f,0.0f,  1.0f,0.0f,0.0f,  0.5f,-0.5f,-0.5f, 1.0f,1.0f,0.0f,  1.0f,0.0f,0.0f,
-             0.5f,-0.5f,-0.5f, 1.0f,1.0f,0.0f,  1.0f,0.0f,0.0f,  0.5f,-0.5f, 0.5f, 1.0f,1.0f,0.0f,  1.0f,0.0f,0.0f,  0.5f, 0.5f, 0.5f, 1.0f,1.0f,0.0f,  1.0f,0.0f,0.0f,
+              // sag (+x)
+               0.5f, 0.5f, 0.5f,  1.0f, 0.0f, 0.0f,   0.5f, 0.5f,-0.5f,  1.0f, 0.0f, 0.0f,   0.5f,-0.5f,-0.5f,  1.0f, 0.0f, 0.0f,
+               0.5f,-0.5f,-0.5f,  1.0f, 0.0f, 0.0f,   0.5f,-0.5f, 0.5f,  1.0f, 0.0f, 0.0f,   0.5f, 0.5f, 0.5f,  1.0f, 0.0f, 0.0f,
 
-            -0.5f,-0.5f,-0.5f, 1.0f,0.0f,1.0f, 0.0f,-1.0f,0.0f,  0.5f,-0.5f,-0.5f, 1.0f,0.0f,1.0f, 0.0f,-1.0f,0.0f,  0.5f,-0.5f, 0.5f, 1.0f,0.0f,1.0f, 0.0f,-1.0f,0.0f,
-             0.5f,-0.5f, 0.5f, 1.0f,0.0f,1.0f, 0.0f,-1.0f,0.0f, -0.5f,-0.5f, 0.5f, 1.0f,0.0f,1.0f, 0.0f,-1.0f,0.0f, -0.5f,-0.5f,-0.5f, 1.0f,0.0f,1.0f, 0.0f,-1.0f,0.0f,
+               // alt (-y)
+               -0.5f,-0.5f,-0.5f,  0.0f,-1.0f, 0.0f,   0.5f,-0.5f,-0.5f,  0.0f,-1.0f, 0.0f,   0.5f,-0.5f, 0.5f,  0.0f,-1.0f, 0.0f,
+                0.5f,-0.5f, 0.5f,  0.0f,-1.0f, 0.0f,  -0.5f,-0.5f, 0.5f,  0.0f,-1.0f, 0.0f,  -0.5f,-0.5f,-0.5f,  0.0f,-1.0f, 0.0f,
 
-            -0.5f, 0.5f,-0.5f, 0.0f,1.0f,1.0f, 0.0f, 1.0f,0.0f,  0.5f, 0.5f,-0.5f, 0.0f,1.0f,1.0f, 0.0f, 1.0f,0.0f,  0.5f, 0.5f, 0.5f, 0.0f,1.0f,1.0f, 0.0f, 1.0f,0.0f,
-             0.5f, 0.5f, 0.5f, 0.0f,1.0f,1.0f, 0.0f, 1.0f,0.0f, -0.5f, 0.5f, 0.5f, 0.0f,1.0f,1.0f, 0.0f, 1.0f,0.0f, -0.5f, 0.5f,-0.5f, 0.0f,1.0f,1.0f, 0.0f, 1.0f,0.0f
+                // ust (+y)
+                -0.5f, 0.5f,-0.5f,  0.0f, 1.0f, 0.0f,   0.5f, 0.5f,-0.5f,  0.0f, 1.0f, 0.0f,   0.5f, 0.5f, 0.5f,  0.0f, 1.0f, 0.0f,
+                 0.5f, 0.5f, 0.5f,  0.0f, 1.0f, 0.0f,  -0.5f, 0.5f, 0.5f,  0.0f, 1.0f, 0.0f,  -0.5f, 0.5f,-0.5f,  0.0f, 1.0f, 0.0f
         };
 
         Mesh cube(cubeVertices);
@@ -115,11 +122,21 @@ int main() {
         glm::vec3(0.0f,-0.5f,  0.0f)
         };
 
+        std::vector<glm::vec4> cubeColors = {
+        glm::vec4(0.90f, 0.25f, 0.25f, 1.0f),   
+        glm::vec4(0.95f, 0.60f, 0.20f, 1.0f),   
+        glm::vec4(0.95f, 0.85f, 0.30f, 1.0f),   
+        glm::vec4(0.35f, 0.75f, 0.40f, 1.0f),   
+        glm::vec4(0.25f, 0.55f, 0.90f, 1.0f),   
+        glm::vec4(0.60f, 0.35f, 0.85f, 1.0f),   
+        glm::vec4(0.90f, 0.90f, 0.90f, 1.0f)    
+        };
+
         std::vector<std::unique_ptr<PhysicObject>> cubeList (cubePositions.size());
 
         for (int i = 0; i < cubeList.size(); i++)
         {
-            cubeList[i] = std::make_unique<PhysicObject>(cubeVertices,cubePositions[i],glm::vec3 (0,1,0), glm::vec3(1, 1, 1), 0.0f, false);
+            cubeList[i] = std::make_unique<PhysicObject>(cubeVertices,cubePositions[i],glm::vec3 (0,1,0), glm::vec3(1, 1, 1),cubeColors[i], 0.0f, false);
         }
 
         std::unique_ptr<Shader> basicsShader = std::make_unique<Shader>(vertexPath, fragmentPath);
@@ -161,6 +178,7 @@ int main() {
                 glm::vec3(0.0f, -3.0f, 0.0f),
                 glm::vec3(0.0f, 0.0f, 0.0f),
                 glm::vec3(20.0f, 1.0f, 20.0f),
+                glm::vec4(0.55f, 0.60f, 0.50f, 1.0f),   // eksik olan
                 0.0f,
                 true
             )
@@ -199,11 +217,9 @@ int main() {
             {
                 glm::mat4 model = handleModelTransforms(*cubeList[i],rotateDirection);
 
-                //printMatrisOnConsole(model, second, interval);
-
                 basicsShader->setMat4("uModel", model);
 
-                renderer.submit(&cube, basicsShader.get(),model);
+                renderer.submit(&cube, basicsShader.get(),model,(*cubeList[i]).color);
             }
 
             renderer.end();
@@ -410,24 +426,3 @@ glm::mat4 handleViewTransforms(const glm::vec3& camPos)
 
     return view;
 }
-void printMatrisOnConsole(glm::mat4& model,int& second,int interval)
-{
-    second++;
-    second %= interval;
-
-    if (second % interval == 0)
-    {
-        system("cls");
-
-        for (int i = 0; i < 4; i++)
-        {
-            for (int j = 0; j < 4; j++)
-            {
-                std::cout << model[i][j] << "\t";
-            }
-            std::cout << "\n";
-        }
-
-    }
-}
-

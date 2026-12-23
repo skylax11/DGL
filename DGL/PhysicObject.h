@@ -22,9 +22,11 @@ public:
 	glm::vec3 rotation;
 	glm::vec3 scale;
 
+	glm::vec4 color;
+
 	bool isStatic;
 
-	PhysicObject(std::vector<float>& _vertices, glm::vec3 _position,glm::vec3 _rotation,glm::vec3 _scale,float offSet,bool _isStatic);
+	PhysicObject(std::vector<float>& _vertices, glm::vec3 _position,glm::vec3 _rotation,glm::vec3 _scale,glm::vec4 _color,float offSet,bool _isStatic);
 
 	std::tuple<glm::vec3,glm::vec3> getAABB() const;
 

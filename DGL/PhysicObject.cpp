@@ -1,9 +1,9 @@
 #include "PhysicObject.h"
 
 PhysicObject::PhysicObject(std::vector<float>& _vertices, 
-    glm::vec3 _position,glm::vec3 _rotation,glm::vec3 _scale,
+    glm::vec3 _position,glm::vec3 _rotation,glm::vec3 _scale, glm::vec4 _color,
     float _offSet,bool _isStatic) 
-    : position (_position),rotation (_rotation), scale(_scale), offSet(_offSet), isStatic(_isStatic), velocity(glm::vec3(0, 0, 0))
+    : position (_position),rotation (_rotation), scale(_scale),color(_color), offSet(_offSet), isStatic(_isStatic), velocity(glm::vec3(0, 0, 0))
 {
     initHalfExtents(_vertices);
 }
@@ -58,7 +58,7 @@ void PhysicObject::initHalfExtents(std::vector<float>& vertices)
     glm::vec3 minPoint = glm::vec3(FLT_MAX);
     glm::vec3 maxPoint = glm::vec3(-FLT_MAX);
 
-    for (int j = 0; j < vertices.size(); j += 9)
+    for (int j = 0; j < vertices.size(); j += 6)
     {
         float x = vertices[j];
         float y = vertices[j + 1];
