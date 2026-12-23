@@ -58,7 +58,7 @@ void PhysicObject::initHalfExtents(std::vector<float>& vertices)
     glm::vec3 minPoint = glm::vec3(FLT_MAX);
     glm::vec3 maxPoint = glm::vec3(-FLT_MAX);
 
-    for (int j = 0; j < vertices.size(); j += 6)
+    for (int j = 0; j < vertices.size(); j += 9)
     {
         float x = vertices[j];
         float y = vertices[j + 1];

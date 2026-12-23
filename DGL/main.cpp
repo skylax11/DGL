@@ -18,6 +18,9 @@
 const char* vertexPath = "shaders/basic.vert";
 const char* fragmentPath = "shaders/basic.frag";
 
+const char* skyVertexPath = "shaders/sky.vert";
+const char* skyFragmentPath = "shaders/sky.frag";
+
 void mouse_callback(GLFWwindow* window, double xpos, double ypos);
 void handleMovement(GLFWwindow* window, glm::vec3& cubePos, float& rotateDirection);
 void handleCollisions(const std::vector<std::unique_ptr<PhysicObject>>& collisionList);
@@ -75,25 +78,29 @@ int main() {
         float g{ 0.6f };
         float b{ 0.3f };
 
+        std::unique_ptr<Shader> sky = std::make_unique<Shader>(skyVertexPath,skyFragmentPath);
+        unsigned int skyVAO;
+        glGenVertexArrays(1,&skyVAO);
+
         std::vector<float> cubeVertices = {
 
-            -0.5f,-0.5f,-0.5f, 1.0f,0.0f,0.0f,  0.5f,-0.5f,-0.5f, 1.0f,0.0f,0.0f,  0.5f, 0.5f,-0.5f, 1.0f,0.0f,0.0f,
-             0.5f, 0.5f,-0.5f, 1.0f,0.0f,0.0f, -0.5f, 0.5f,-0.5f, 1.0f,0.0f,0.0f, -0.5f,-0.5f,-0.5f, 1.0f,0.0f,0.0f,
+            -0.5f,-0.5f,-0.5f, 1.0f,0.0f,0.0f, 0.0f,0.0f,-1.0f,  0.5f,-0.5f,-0.5f, 1.0f,0.0f,0.0f, 0.0f,0.0f,-1.0f,  0.5f, 0.5f,-0.5f, 1.0f,0.0f,0.0f, 0.0f,0.0f,-1.0f,
+             0.5f, 0.5f,-0.5f, 1.0f,0.0f,0.0f, 0.0f,0.0f,-1.0f, -0.5f, 0.5f,-0.5f, 1.0f,0.0f,0.0f, 0.0f,0.0f,-1.0f, -0.5f,-0.5f,-0.5f, 1.0f,0.0f,0.0f, 0.0f,0.0f,-1.0f,
 
-            -0.5f,-0.5f, 0.5f, 0.0f,1.0f,0.0f,  0.5f,-0.5f, 0.5f, 0.0f,1.0f,0.0f,  0.5f, 0.5f, 0.5f, 0.0f,1.0f,0.0f,
-             0.5f, 0.5f, 0.5f, 0.0f,1.0f,0.0f, -0.5f, 0.5f, 0.5f, 0.0f,1.0f,0.0f, -0.5f,-0.5f, 0.5f, 0.0f,1.0f,0.0f,
+            -0.5f,-0.5f, 0.5f, 0.0f,1.0f,0.0f, 0.0f,0.0f, 1.0f,  0.5f,-0.5f, 0.5f, 0.0f,1.0f,0.0f, 0.0f,0.0f, 1.0f,  0.5f, 0.5f, 0.5f, 0.0f,1.0f,0.0f, 0.0f,0.0f, 1.0f,
+             0.5f, 0.5f, 0.5f, 0.0f,1.0f,0.0f, 0.0f,0.0f, 1.0f, -0.5f, 0.5f, 0.5f, 0.0f,1.0f,0.0f, 0.0f,0.0f, 1.0f, -0.5f,-0.5f, 0.5f, 0.0f,1.0f,0.0f, 0.0f,0.0f, 1.0f,
 
-            -0.5f, 0.5f, 0.5f, 0.0f,0.0f,1.0f, -0.5f, 0.5f,-0.5f, 0.0f,0.0f,1.0f, -0.5f,-0.5f,-0.5f, 0.0f,0.0f,1.0f,
-            -0.5f,-0.5f,-0.5f, 0.0f,0.0f,1.0f, -0.5f,-0.5f, 0.5f, 0.0f,0.0f,1.0f, -0.5f, 0.5f, 0.5f, 0.0f,0.0f,1.0f,
+            -0.5f, 0.5f, 0.5f, 0.0f,0.0f,1.0f, -1.0f,0.0f,0.0f, -0.5f, 0.5f,-0.5f, 0.0f,0.0f,1.0f, -1.0f,0.0f,0.0f, -0.5f,-0.5f,-0.5f, 0.0f,0.0f,1.0f, -1.0f,0.0f,0.0f,
+            -0.5f,-0.5f,-0.5f, 0.0f,0.0f,1.0f, -1.0f,0.0f,0.0f, -0.5f,-0.5f, 0.5f, 0.0f,0.0f,1.0f, -1.0f,0.0f,0.0f, -0.5f, 0.5f, 0.5f, 0.0f,0.0f,1.0f, -1.0f,0.0f,0.0f,
 
-             0.5f, 0.5f, 0.5f, 1.0f,1.0f,0.0f,  0.5f, 0.5f,-0.5f, 1.0f,1.0f,0.0f,  0.5f,-0.5f,-0.5f, 1.0f,1.0f,0.0f,
-             0.5f,-0.5f,-0.5f, 1.0f,1.0f,0.0f,  0.5f,-0.5f, 0.5f, 1.0f,1.0f,0.0f,  0.5f, 0.5f, 0.5f, 1.0f,1.0f,0.0f,
+             0.5f, 0.5f, 0.5f, 1.0f,1.0f,0.0f,  1.0f,0.0f,0.0f,  0.5f, 0.5f,-0.5f, 1.0f,1.0f,0.0f,  1.0f,0.0f,0.0f,  0.5f,-0.5f,-0.5f, 1.0f,1.0f,0.0f,  1.0f,0.0f,0.0f,
+             0.5f,-0.5f,-0.5f, 1.0f,1.0f,0.0f,  1.0f,0.0f,0.0f,  0.5f,-0.5f, 0.5f, 1.0f,1.0f,0.0f,  1.0f,0.0f,0.0f,  0.5f, 0.5f, 0.5f, 1.0f,1.0f,0.0f,  1.0f,0.0f,0.0f,
 
-            -0.5f,-0.5f,-0.5f, 1.0f,0.0f,1.0f,  0.5f,-0.5f,-0.5f, 1.0f,0.0f,1.0f,  0.5f,-0.5f, 0.5f, 1.0f,0.0f,1.0f,
-             0.5f,-0.5f, 0.5f, 1.0f,0.0f,1.0f, -0.5f,-0.5f, 0.5f, 1.0f,0.0f,1.0f, -0.5f,-0.5f,-0.5f, 1.0f,0.0f,1.0f,
+            -0.5f,-0.5f,-0.5f, 1.0f,0.0f,1.0f, 0.0f,-1.0f,0.0f,  0.5f,-0.5f,-0.5f, 1.0f,0.0f,1.0f, 0.0f,-1.0f,0.0f,  0.5f,-0.5f, 0.5f, 1.0f,0.0f,1.0f, 0.0f,-1.0f,0.0f,
+             0.5f,-0.5f, 0.5f, 1.0f,0.0f,1.0f, 0.0f,-1.0f,0.0f, -0.5f,-0.5f, 0.5f, 1.0f,0.0f,1.0f, 0.0f,-1.0f,0.0f, -0.5f,-0.5f,-0.5f, 1.0f,0.0f,1.0f, 0.0f,-1.0f,0.0f,
 
-            -0.5f, 0.5f,-0.5f, 0.0f,1.0f,1.0f,  0.5f, 0.5f,-0.5f, 0.0f,1.0f,1.0f,  0.5f, 0.5f, 0.5f, 0.0f,1.0f,1.0f,
-             0.5f, 0.5f, 0.5f, 0.0f,1.0f,1.0f, -0.5f, 0.5f, 0.5f, 0.0f,1.0f,1.0f, -0.5f, 0.5f,-0.5f, 0.0f,1.0f,1.0f
+            -0.5f, 0.5f,-0.5f, 0.0f,1.0f,1.0f, 0.0f, 1.0f,0.0f,  0.5f, 0.5f,-0.5f, 0.0f,1.0f,1.0f, 0.0f, 1.0f,0.0f,  0.5f, 0.5f, 0.5f, 0.0f,1.0f,1.0f, 0.0f, 1.0f,0.0f,
+             0.5f, 0.5f, 0.5f, 0.0f,1.0f,1.0f, 0.0f, 1.0f,0.0f, -0.5f, 0.5f, 0.5f, 0.0f,1.0f,1.0f, 0.0f, 1.0f,0.0f, -0.5f, 0.5f,-0.5f, 0.0f,1.0f,1.0f, 0.0f, 1.0f,0.0f
         };
 
         Mesh cube(cubeVertices);
@@ -115,7 +122,7 @@ int main() {
             cubeList[i] = std::make_unique<PhysicObject>(cubeVertices,cubePositions[i],glm::vec3 (0,1,0), glm::vec3(1, 1, 1), 0.0f, false);
         }
 
-        std::unique_ptr<Shader> shader = std::make_unique<Shader>(vertexPath, fragmentPath);
+        std::unique_ptr<Shader> basicsShader = std::make_unique<Shader>(vertexPath, fragmentPath);
 
         Renderer renderer;
 
@@ -131,7 +138,7 @@ int main() {
         float rotateDirection (1.0f);
         glm::mat4 projection = glm::perspective(fov, aspectRatio, near, far);
 
-        MouseSettings mouseSettings (0.1f,90.0f,-90.0f);
+        MouseSettings mouseSettings (0.1f,89.0f,-89.0f);
 
     
         CameraController* mouseCtr = new CameraController(window, mouse_callback, &mouseSettings);
@@ -175,11 +182,18 @@ int main() {
 
             handleCollisions(cubeList);
 
-            shader->use();
-            shader->setMat4("uProjection", projection);
+            basicsShader->use();
+            basicsShader->setVec3("uCamPos",camPos);
+            basicsShader->setMat4("uProjection", projection);
 
             glm::mat4 view = handleViewTransforms(camPos);
-            shader->setMat4("uView", view);
+            basicsShader->setMat4("uView", view);
+
+            glm::mat4 skyView = glm::mat4(glm::mat3(view));
+            glm::mat4 invViewProj = glm::inverse(projection * skyView);
+
+            glm::vec3 sunDir = glm::normalize(glm::vec3(0.3f, 0.5f, -0.8f));
+            basicsShader->setVec3("uSunDir",sunDir);
 
             for (int i = 0; i < cubeList.size(); i++)
             {
@@ -187,16 +201,26 @@ int main() {
 
                 //printMatrisOnConsole(model, second, interval);
 
-                shader->setMat4("uModel", model);
+                basicsShader->setMat4("uModel", model);
 
-                renderer.submit(&cube, shader.get(),model);
+                renderer.submit(&cube, basicsShader.get(),model);
             }
 
             renderer.end();
 
+            glDepthFunc(GL_LEQUAL);
+            sky->use();
+            sky->setVec3("uSunDir",sunDir);
+            sky->setMat4("uInvViewProj", invViewProj);
+            glBindVertexArray(skyVAO);
+            glDrawArrays(GL_TRIANGLES, 0, 3);
+            glDepthFunc(GL_LESS);
+
             glfwSwapBuffers(window);
             glfwPollEvents();
         }
+
+        glDeleteVertexArrays(1, &skyVAO);
 
     }
 
@@ -328,7 +352,7 @@ void mouse_callback(GLFWwindow* window, double xpos, double ypos)
 }
 void handleMovement(GLFWwindow* window, glm::vec3& camPos,float& rotateDirection)
 {
-    float speed = 1.0f;
+    float speed = 2.0f;
 
     glm::vec3 front = mouseCt->cameraFront;
     front.y = 0;

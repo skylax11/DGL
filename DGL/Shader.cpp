@@ -68,6 +68,12 @@ void Shader::setMat4(const char* name, const glm::mat4& matrix) {
     glUniformMatrix4fv(location, 1, GL_FALSE, glm::value_ptr(matrix));
 }
 
+void Shader::setVec3(const char* name, const glm::vec3& v)
+{
+    int location = glGetUniformLocation(ID,name);
+    glUniform3f(location,v.x,v.y,v.z);
+}
+
 
 Shader::~Shader() {
 	glDeleteProgram(ID);
