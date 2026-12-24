@@ -14,22 +14,21 @@
 #include "CameraController.h"
 #include "MouseSettings.h"
 #include <algorithm>
+#include "ShadowMap.h"
+#include "Sky.h"
+#include "DirectionalLight.h"
 
 const char* vertexPath = "shaders/basic.vert";
 const char* fragmentPath = "shaders/basic.frag";
-
-const char* skyVertexPath = "shaders/sky.vert";
-const char* skyFragmentPath = "shaders/sky.frag";
 
 const char* shadowVertexPath = "shaders/shadow.vert";
 const char* shadowFragmentPath = "shaders/shadow.frag";
 
 void mouse_callback(GLFWwindow* window, double xpos, double ypos);
-void handleMovement(GLFWwindow* window, glm::vec3& cubePos, float& rotateDirection);
+void handleRotation(GLFWwindow* window, float& rotateDirection);
 void handleCollisions(const std::vector<std::unique_ptr<PhysicObject>>& collisionList);
 
 glm::mat4 handleModelTransforms(const PhysicObject& object,float rotateDirection);
-glm::mat4 handleViewTransforms(const glm::vec3& camPos);
 
 void printMatrisOnConsole(glm::mat4& model, int& second, int interval);
 
@@ -81,31 +80,13 @@ int main() {
         float g{ 0.6f };
         float b{ 0.3f };
 
-        std::unique_ptr<Shader> sky = std::make_unique<Shader>(skyVertexPath,skyFragmentPath);
+        std::unique_ptr<Sky> sky = std::make_unique<Sky>();
+        DirectionalLight sun;
+
         unsigned int skyVAO;
         glGenVertexArrays(1,&skyVAO);
 
-        const int SHADOW_SIZE = 2048;
-        unsigned int shadowFBO, shadowMap;
-
-        glGenTextures(1, &shadowMap);
-        glBindTexture(GL_TEXTURE_2D, shadowMap);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, SHADOW_SIZE, SHADOW_SIZE, 0,
-            GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-
-        glGenFramebuffers(1, &shadowFBO);
-        glBindFramebuffer(GL_FRAMEBUFFER, shadowFBO);
-        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, shadowMap, 0);
-        glDrawBuffer(GL_NONE);   // renk yazmayacagiz
-        glReadBuffer(GL_NONE);
-
-        if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
-            std::cout << "Shadow framebuffer hatali\n";
-
-        // 3) tekrar ekrana don
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        std::unique_ptr<ShadowMap> shadowMap = std::make_unique<ShadowMap>();
 
         std::vector<float> cubeVertices = {
             // pozisyon           normal
@@ -177,7 +158,6 @@ int main() {
         float near = 0.1f;
         float far = 100.0f;
 
-        glm::vec3 camPos(0, 0, 5);
         float rotateDirection (1.0f);
         glm::mat4 projection = glm::perspective(fov, aspectRatio, near, far);
 
@@ -186,15 +166,6 @@ int main() {
     
         CameraController* mouseCtr = new CameraController(window, mouse_callback, &mouseSettings);
         mouseCt = std::unique_ptr<CameraController>(mouseCtr);
-
-        /*std::unique_ptr<PhysicObject> ground = std::make_unique<PhysicObject>(
-            cubeVertices,              
-            glm::vec3(0.0f, -3.0f, 0.0f),  
-            glm::vec3(0.0f, 0.0f, 0.0f),   
-            glm::vec3(20.0f, 1.0f, 20.0f), 
-            0.0f,                 
-            true                  
-        );*/
 
         cubeList.push_back
         (
@@ -219,7 +190,8 @@ int main() {
 
             renderer.begin(r, g, b);
 
-            handleMovement(window,camPos,rotateDirection);
+            mouseCt->move(window, deltaTime);
+            handleRotation(window, rotateDirection);
 
             applyGravity(cubeList);
             integratePositions(cubeList);
@@ -227,21 +199,15 @@ int main() {
             handleCollisions(cubeList);
 
             basicsShader->use();
-            basicsShader->setVec3("uCamPos",camPos);
+            basicsShader->setVec3("uCamPos", mouseCt->position);
             basicsShader->setMat4("uProjection", projection);
 
-            glm::mat4 view = handleViewTransforms(camPos);
+            glm::mat4 view = mouseCt->getViewMatrix();
             basicsShader->setMat4("uView", view);
 
-            glm::mat4 skyView = glm::mat4(glm::mat3(view));
-            glm::mat4 invViewProj = glm::inverse(projection * skyView);
+            basicsShader->setVec3("uSunDir", sun.direction);
 
-            glm::vec3 sunDir = glm::normalize(glm::vec3(0.3f, 0.5f, -0.8f));
-            basicsShader->setVec3("uSunDir", sunDir);
-
-            glm::vec3 lightPos = sunDir * 20.0f;
-            glm::mat4 lightView = glm::lookAt(lightPos, glm::vec3(0.0f), glm::vec3(0, 1, 0));
-            glm::mat4 lightProj = glm::ortho(-15.0f, 15.0f, -15.0f, 15.0f, 0.1f, 50.0f);
+            glm::mat4 lightSpace = sun.getLightSpaceMatrix();
 
             for (int i = 0; i < cubeList.size(); i++)
             {
@@ -252,39 +218,24 @@ int main() {
                 renderer.submit(&cube, basicsShader.get(),model,(*cubeList[i]).color);
             }
 
-            glBindFramebuffer(GL_FRAMEBUFFER, shadowFBO);
-            glViewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
-            glClear(GL_DEPTH_BUFFER_BIT);
+            shadowMap->begin();
 
             shadowShader->use();
-            shadowShader->setMat4("uLightSpace", lightProj* lightView);
+            shadowShader->setMat4("uLightSpace", lightSpace);
             renderer.drawDepth(shadowShader.get());
 
-            glBindFramebuffer(GL_FRAMEBUFFER, 0);
-            glViewport(0, 0, width, height);
+            shadowMap->end(width,height);
+            shadowMap->bindTexture();
 
             basicsShader->use();
-            basicsShader->setMat4("uLightSpace", lightProj * lightView);
-            glActiveTexture(GL_TEXTURE0);
-            glBindTexture(GL_TEXTURE_2D, shadowMap);
+            basicsShader->setMat4("uLightSpace", lightSpace);
 
             renderer.end();
-
-            glDepthFunc(GL_LEQUAL);
-            sky->use();
-            sky->setVec3("uSunDir",sunDir);
-            sky->setMat4("uInvViewProj", invViewProj);
-            glBindVertexArray(skyVAO);
-            glDrawArrays(GL_TRIANGLES, 0, 3);
-            glDepthFunc(GL_LESS);
+            sky->draw(view, projection, sun.direction);
 
             glfwSwapBuffers(window);
             glfwPollEvents();
         }
-
-        glDeleteVertexArrays(1, &skyVAO);
-        glDeleteFramebuffers(1, &shadowFBO);
-        glDeleteTextures(1, &shadowMap);
 
     }
 
@@ -379,70 +330,10 @@ void handleCollisions(const std::vector<std::unique_ptr<PhysicObject>>& objectLi
 }
 void mouse_callback(GLFWwindow* window, double xpos, double ypos)
 {
-    if (mouseCt->firstMouse)
-    {
-        mouseCt->lastX = xpos;
-        mouseCt->lastY = ypos;
-        mouseCt->firstMouse = false;
-    }
-
-    float xOffset = xpos - mouseCt->lastX;
-    float yOffset = mouseCt->lastY - ypos;
-
-    mouseCt->lastX = xpos;
-    mouseCt->lastY = ypos;
-
-    MouseSettings settings = *(mouseCt->m_settings);
-    float sensitivity = settings.m_sensitivity;
-
-    xOffset *= sensitivity;
-    yOffset *= sensitivity;
-
-    mouseCt->yaw += xOffset;
-    mouseCt->pitch += yOffset;
-
-    mouseCt->pitch = std::clamp(mouseCt->pitch, settings.m_minPitch, settings.m_maxPitch);
-
-    glm::vec3 direction;
-
-    float xzLen = glm::cos(glm::radians(mouseCt->pitch));
-
-    direction.x = xzLen * cos(glm::radians(mouseCt->yaw));
-    direction.y = glm::sin(glm::radians(mouseCt->pitch));
-    direction.z = xzLen * glm::sin(glm::radians(mouseCt->yaw));
-
-    mouseCt->cameraFront = glm::normalize(direction);
-    mouseCt->right = glm::normalize(glm::cross(mouseCt->cameraFront, glm::vec3(0, 1, 0)));
+    mouseCt->onMouseMove(xpos, ypos);
 }
-void handleMovement(GLFWwindow* window, glm::vec3& camPos,float& rotateDirection)
+void handleRotation(GLFWwindow* window, float& rotateDirection)
 {
-    float speed = 2.0f;
-
-    glm::vec3 front = mouseCt->cameraFront;
-    front.y = 0;
-    front = glm::normalize(front);
-
-    glm::vec3 right = mouseCt->right;
-    right.y = 0;
-    right = glm::normalize(right);
-
-    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
-    {
-        camPos += front * speed * deltaTime;
-    }
-    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
-    {
-        camPos -= front * speed * deltaTime;
-    }
-    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
-    {
-        camPos += right * speed * deltaTime;
-    }
-    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
-    {
-        camPos -= right * speed * deltaTime;
-    }
-
     if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
     {
         rotateDirection = 1;
@@ -466,11 +357,4 @@ glm::mat4 handleModelTransforms(const PhysicObject& object,float rotateDirection
     model = glm::scale(model, object.scale);
 
     return model;
-}
-glm::mat4 handleViewTransforms(const glm::vec3& camPos)
-{
-    glm::mat4 view = glm::mat4(1.0f);
-    view = glm::lookAt(camPos, camPos + mouseCt->cameraFront, glm::vec3(0, 1, 0));
-
-    return view;
 }
