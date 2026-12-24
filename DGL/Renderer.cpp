@@ -22,9 +22,18 @@ void Renderer::submit(Mesh* mesh, Shader* shader,glm::mat4 model,glm::vec4 color
 	commands.push_back(command);
 }
 
+void Renderer::drawDepth(Shader* shader)
+{
+	shader->use();
+
+	for (const RenderCommand& command : commands) {
+		shader->setMat4("uModel", command.model);
+		command.mesh->draw();
+	}
+}
+
 void Renderer::end() 
 {
-
 	for (const RenderCommand& command : commands) {
 		command.shader->use();
 		command.shader->setMat4("uModel", command.model);

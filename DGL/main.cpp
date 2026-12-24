@@ -21,6 +21,9 @@ const char* fragmentPath = "shaders/basic.frag";
 const char* skyVertexPath = "shaders/sky.vert";
 const char* skyFragmentPath = "shaders/sky.frag";
 
+const char* shadowVertexPath = "shaders/shadow.vert";
+const char* shadowFragmentPath = "shaders/shadow.frag";
+
 void mouse_callback(GLFWwindow* window, double xpos, double ypos);
 void handleMovement(GLFWwindow* window, glm::vec3& cubePos, float& rotateDirection);
 void handleCollisions(const std::vector<std::unique_ptr<PhysicObject>>& collisionList);
@@ -50,8 +53,8 @@ int main() {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-    int width = 1200;
-    int height = 800;
+    int width = 1920;
+    int height = 1080;
 
     GLFWwindow* window = glfwCreateWindow(width, height, "DGL", NULL, NULL);
     if (window == NULL) {
@@ -81,6 +84,28 @@ int main() {
         std::unique_ptr<Shader> sky = std::make_unique<Shader>(skyVertexPath,skyFragmentPath);
         unsigned int skyVAO;
         glGenVertexArrays(1,&skyVAO);
+
+        const int SHADOW_SIZE = 2048;
+        unsigned int shadowFBO, shadowMap;
+
+        glGenTextures(1, &shadowMap);
+        glBindTexture(GL_TEXTURE_2D, shadowMap);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, SHADOW_SIZE, SHADOW_SIZE, 0,
+            GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+        glGenFramebuffers(1, &shadowFBO);
+        glBindFramebuffer(GL_FRAMEBUFFER, shadowFBO);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, shadowMap, 0);
+        glDrawBuffer(GL_NONE);   // renk yazmayacagiz
+        glReadBuffer(GL_NONE);
+
+        if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+            std::cout << "Shadow framebuffer hatali\n";
+
+        // 3) tekrar ekrana don
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
         std::vector<float> cubeVertices = {
             // pozisyon           normal
@@ -140,13 +165,14 @@ int main() {
         }
 
         std::unique_ptr<Shader> basicsShader = std::make_unique<Shader>(vertexPath, fragmentPath);
+        std::unique_ptr<Shader> shadowShader = std::make_unique<Shader>(shadowVertexPath, shadowFragmentPath);
 
         Renderer renderer;
 
         int second = 0;
         int interval = 165;
 
-        float fov = glm::radians(45.0f);
+        float fov = glm::radians(80.0f);
         float aspectRatio = width / static_cast<float>(height);
         float near = 0.1f;
         float far = 100.0f;
@@ -211,7 +237,11 @@ int main() {
             glm::mat4 invViewProj = glm::inverse(projection * skyView);
 
             glm::vec3 sunDir = glm::normalize(glm::vec3(0.3f, 0.5f, -0.8f));
-            basicsShader->setVec3("uSunDir",sunDir);
+            basicsShader->setVec3("uSunDir", sunDir);
+
+            glm::vec3 lightPos = sunDir * 20.0f;
+            glm::mat4 lightView = glm::lookAt(lightPos, glm::vec3(0.0f), glm::vec3(0, 1, 0));
+            glm::mat4 lightProj = glm::ortho(-15.0f, 15.0f, -15.0f, 15.0f, 0.1f, 50.0f);
 
             for (int i = 0; i < cubeList.size(); i++)
             {
@@ -221,6 +251,22 @@ int main() {
 
                 renderer.submit(&cube, basicsShader.get(),model,(*cubeList[i]).color);
             }
+
+            glBindFramebuffer(GL_FRAMEBUFFER, shadowFBO);
+            glViewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
+            glClear(GL_DEPTH_BUFFER_BIT);
+
+            shadowShader->use();
+            shadowShader->setMat4("uLightSpace", lightProj* lightView);
+            renderer.drawDepth(shadowShader.get());
+
+            glBindFramebuffer(GL_FRAMEBUFFER, 0);
+            glViewport(0, 0, width, height);
+
+            basicsShader->use();
+            basicsShader->setMat4("uLightSpace", lightProj * lightView);
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(GL_TEXTURE_2D, shadowMap);
 
             renderer.end();
 
@@ -237,6 +283,8 @@ int main() {
         }
 
         glDeleteVertexArrays(1, &skyVAO);
+        glDeleteFramebuffers(1, &shadowFBO);
+        glDeleteTextures(1, &shadowMap);
 
     }
 
