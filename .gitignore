@@ -29,3 +29,6 @@ build/
 # VS cache
 *.VC.db
 *.VC.opendb
+
+# ImGui window layout
+imgui.ini

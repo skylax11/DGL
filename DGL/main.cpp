@@ -17,6 +17,7 @@
 #include "ShadowMap.h"
 #include "Sky.h"
 #include "DirectionalLight.h"
+#include "Editor.h"
 
 const char* vertexPath = "shaders/basic.vert";
 const char* fragmentPath = "shaders/basic.frag";
@@ -164,8 +165,7 @@ int main() {
         MouseSettings mouseSettings (0.1f,89.0f,-89.0f);
 
     
-        CameraController* mouseCtr = new CameraController(window, mouse_callback, &mouseSettings);
-        mouseCt = std::unique_ptr<CameraController>(mouseCtr);
+        mouseCt = std::make_unique<CameraController>(window, mouse_callback, &mouseSettings);
 
         cubeList.push_back
         (
@@ -180,6 +180,8 @@ int main() {
                 true
             )
         );
+
+        std::unique_ptr<Editor> editor = std::make_unique<Editor>(window,sun);
 
         while (!glfwWindowShouldClose(window)) {
 
@@ -206,6 +208,8 @@ int main() {
             basicsShader->setMat4("uView", view);
 
             basicsShader->setVec3("uSunDir", sun.direction);
+            basicsShader->setFloat("uAmbient", sun.ambient);
+            basicsShader->setFloat("uShadowBias", sun.shadowBias);
 
             glm::mat4 lightSpace = sun.getLightSpaceMatrix();
 
@@ -233,10 +237,12 @@ int main() {
             renderer.end();
             sky->draw(view, projection, sun.direction);
 
+            editor->draw(mouseCt.get());
+
             glfwSwapBuffers(window);
             glfwPollEvents();
         }
-
+        
     }
 
     glfwTerminate();

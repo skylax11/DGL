@@ -19,6 +19,11 @@ void CameraController::SetMouseProperties(float _sensitivity, float _maxPitch, f
 
 void CameraController::onMouseMove(double xpos, double ypos)
 {
+	if (!locked)
+	{
+		return;
+	}
+
 	float x = static_cast<float>(xpos);
 	float y = static_cast<float>(ypos);
 
@@ -82,4 +87,11 @@ glm::mat4 CameraController::getViewMatrix() const
 
 CameraController::~CameraController()
 {
+}
+
+void CameraController::toggleCursor(GLFWwindow* window)
+{
+	locked = !locked;
+	glfwSetInputMode(window, GLFW_CURSOR, locked ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
+	firstMouse = true;
 }

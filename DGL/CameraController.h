@@ -11,6 +11,8 @@ public:
 	CameraController(GLFWwindow* window, void (*fn)(GLFWwindow* window, double xpos, double ypos), MouseSettings* mouseSettings);
 	~CameraController();
 
+	void toggleCursor(GLFWwindow* window);
+
 	void SetMouseProperties(float _sensitivity, float _maxPitch, float _minPitch);
 
 	void onMouseMove(double xpos, double ypos);        // fare: bakis yonunu gunceller
@@ -18,6 +20,8 @@ public:
 	glm::mat4 getViewMatrix() const;
 
 private:
+
+	bool locked = true;
 	float speed = 2.0f;
 
 	float yaw = -90.0f;

@@ -74,6 +74,12 @@ void Shader::setVec3(const char* name, const glm::vec3& v)
     glUniform3f(location,v.x,v.y,v.z);
 }
 
+void Shader::setFloat(const char* name, float value)
+{
+    int location = glGetUniformLocation(ID, name);
+    glUniform1f(location, value);
+}
+
 
 Shader::~Shader() {
 	glDeleteProgram(ID);

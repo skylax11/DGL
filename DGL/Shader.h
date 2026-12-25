@@ -15,6 +15,7 @@ public:
 	void setColor(const char* name, float r, float g, float b, float a);
 	void setMat4(const char* name, const glm::mat4& matrix);
 	void setVec3(const char* name, const glm::vec3& v);
+	void setFloat(const char* name, float value);
 
 	~Shader();
 

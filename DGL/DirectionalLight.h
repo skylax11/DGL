@@ -11,6 +11,9 @@ struct DirectionalLight
 	float nearPlane = 0.1f;
 	float farPlane = 50.0f;
 
+	float ambient = 0.12f;       // light that still reaches shadowed areas
+	float shadowBias = 0.003f;   // depth tolerance for surfaces at grazing angles
+
 	// dunya -> gunesin gozu (projection * view)
 	glm::mat4 getLightSpaceMatrix() const
 	{
